@@ -90,6 +90,13 @@ actor ConversationReader {
                     title: String(row[2].prefix(300)), updated: Date(timeIntervalSince1970: Double(row[3]) ?? 0), archived: row[4] == "1")
             }
     }
+    func deletionHome(threadID: String) async throws -> URL {
+        let rows = try await query("state_5.sqlite", sql: "SELECT rollout_path FROM threads WHERE id = ?", values: [threadID])
+        guard let path = rows.first?.first, !path.isEmpty else { return home }
+        return try ConversationDeletion.sessionHome(for: URL(fileURLWithPath: path), storage: home,
+            codeRoot: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".account-dock/code"))
+    }
+
     func hasChildren(threadID: String) async throws -> Bool {
         if !(try await query("state_5.sqlite", sql: "SELECT id FROM threads WHERE attached_thread_parent_id = ? LIMIT 1", values: [threadID])).isEmpty { return true }
         for (child, parent) in try SideChatLinks.read(at: linksURL) where parent == threadID {

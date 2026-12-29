@@ -72,15 +72,37 @@ enum SideChatLinks {
 
 
 @MainActor enum ConversationDeletion {
+    nonisolated static func sessionHome(for file: URL, storage: URL, codeRoot: URL) throws -> URL {
+        let path = file.standardizedFileURL.resolvingSymlinksInPath()
+        let base = storage.resolvingSymlinksInPath()
+        for folder in ["sessions", "archived_sessions"] {
+            if path.path.hasPrefix(base.appendingPathComponent(folder).resolvingSymlinksInPath().path + "/") {
+                return storage
+            }
+        }
+        // Only trust the known per-window layout. CODEX_HOME may contain executable configuration.
+        let root = codeRoot.resolvingSymlinksInPath()
+        let parts = Array(path.pathComponents.dropFirst(root.pathComponents.count))
+        guard path.path.hasPrefix(root.path + "/"), parts.count >= 8,
+              parts[0].range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil,
+              Array(parts[1...4]) == ["User", "globalStorage", "z8086486.codex-provider-switcher", "windows"],
+              parts[5].range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
+              ["sessions", "archived_sessions"].contains(parts[6]), path.pathExtension == "jsonl" else {
+            throw DockError.message("대화가 저장된 폴더를 확인할 수 없어 삭제를 중단했습니다.")
+        }
+        return root.appendingPathComponent(parts.prefix(6).joined(separator: "/"))
+    }
+
     static func delete(_ id: String, storageHome: URL = VSCodeEnvironment.originalHome, linksURL: URL = SideChatLinks.url) async throws {
         guard UUID(uuidString: id) != nil else { throw DockError.message("올바른 대화 ID가 아닙니다.") }
         guard try await ConversationReader(home: storageHome, linksURL: linksURL).hasChildren(threadID: id) == false else {
             throw DockError.message("하위 사이드 채팅을 먼저 삭제해 주세요. 원본 대화는 삭제하지 않았습니다.")
         }
-        // The native delete API resolves both session roots relative to CODEX_HOME.
-        // Use the actual history home, never an unrelated temporary home.
-        try FileManager.default.createDirectory(at: storageHome.appendingPathComponent("archived_sessions"), withIntermediateDirectories: true)
-        let connection = try CodexConnection(binary: CodexService.binary(), home: storageHome, sqliteHome: storageHome)
+        let sessionHome = try await ConversationReader(home: storageHome, linksURL: linksURL).deletionHome(threadID: id)
+        for folder in ["sessions", "archived_sessions"] {
+            try FileManager.default.createDirectory(at: sessionHome.appendingPathComponent(folder), withIntermediateDirectories: true)
+        }
+        let connection = try CodexConnection(binary: CodexService.binary(), home: sessionHome, sqliteHome: storageHome)
         do {
             try await connection.initialize()
             _ = try await connection.request("thread/delete", params: ["threadId": id], timeout: 30)
