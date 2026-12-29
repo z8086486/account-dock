@@ -119,6 +119,21 @@ final class ConversationTests: XCTestCase {
 }
 
 extension ConversationTests {
+    func testDeletionUsesOnlyRecognizedWindowHomes() throws {
+        let storage = FileManager.default.temporaryDirectory.appendingPathComponent("history")
+        let root = storage.appendingPathComponent("code")
+        let window = root.appendingPathComponent(String(repeating: "a", count: 32))
+            .appendingPathComponent("User/globalStorage/z8086486.codex-provider-switcher/windows")
+            .appendingPathComponent(String(repeating: "b", count: 64))
+        for folder in ["sessions/2026/12/29", "archived_sessions"] {
+            let file = window.appendingPathComponent(folder + "/rollout.jsonl")
+            XCTAssertEqual(try ConversationDeletion.sessionHome(for: file, storage: storage, codeRoot: root).path,
+                           window.resolvingSymlinksInPath().path)
+        }
+        XCTAssertThrowsError(try ConversationDeletion.sessionHome(for: root.appendingPathComponent("other/sessions/x.jsonl"),
+                                                                  storage: storage, codeRoot: root))
+    }
+
     func testSideChatSelectionValidation() throws {
         let id = UUID().uuidString
         XCTAssertNoThrow(try SideChatRequest(parentID: id, quote: "선택한 문장").validate())
