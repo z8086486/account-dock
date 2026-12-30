@@ -408,25 +408,13 @@ struct Dashboard: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            ScrollView {
-                VStack(alignment: .leading, spacing: 25) {
-                    header
-                    if let message = model.waitingForKeychain ? "Keychain 접근 응답을 기다리고 있습니다. macOS 접근 요청을 확인해 주세요." : model.message {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "info.circle")
-                            Text(message).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
-                            Spacer()
-                            if model.canCancelLogin { Button("취소") { model.cancel() } }
-                            else if !model.waitingForKeychain { Button { model.message = nil } label: { Image(systemName: "xmark") }.buttonStyle(.plain) }
-                        }.padding(14).background(accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    if selection == "accounts" {
-                        targets
-                    } else if selection == "conversations" { ConversationExplorer(model: model) } else if selection == "updates" { UpdatePanel(center: updates) } else if selection == "access" { SetupPanel(refreshToken: menuRefresh) } else {
-                        presetSection
-                    }
-                    footer
-                }.padding(32)
+            Group {
+                if selection == "conversations" {
+                    // The list and transcript each scroll within the available window height.
+                    dashboardContent
+                } else {
+                    ScrollView { dashboardContent }
+                }
             }.background(DockTheme.canvas)
         }
         .foregroundStyle(ink).tint(accent).preferredColorScheme(.light)
@@ -501,6 +489,27 @@ struct Dashboard: View {
         } message: { _ in Text("Keychain에 저장한 이 계정의 인증 정보가 삭제됩니다. 현재 로그인에는 영향을 주지 않습니다.") }
     }
 
+    private var dashboardContent: some View {
+        VStack(alignment: .leading, spacing: 25) {
+            header
+            if let message = model.waitingForKeychain ? "Keychain 접근 응답을 기다리고 있습니다. macOS 접근 요청을 확인해 주세요." : model.message {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "info.circle")
+                    Text(message).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    if model.canCancelLogin { Button("취소") { model.cancel() } }
+                    else if !model.waitingForKeychain { Button { model.message = nil } label: { Image(systemName: "xmark") }.buttonStyle(.plain) }
+                }.padding(14).background(accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+            }
+            if selection == "accounts" {
+                targets
+            } else if selection == "conversations" { ConversationExplorer(model: model) } else if selection == "updates" { UpdatePanel(center: updates) } else if selection == "access" { SetupPanel(refreshToken: menuRefresh) } else {
+                presetSection
+            }
+            footer
+        }.padding(32)
+    }
+
     private func start() async {
         await model.loadPresets()
         await model.request()
@@ -536,6 +545,7 @@ struct Dashboard: View {
             }.padding(12).foregroundStyle(selection == id ? ink : DockTheme.blue)
                 .background(selection == id ? DockTheme.blue : Color.clear, in: RoundedRectangle(cornerRadius: 9))
                 .overlay(alignment: .leading) { if selection == id { RoundedRectangle(cornerRadius: 2).fill(accent).frame(width: 3, height: 18) } }
+                .contentShape(Rectangle())
         }.buttonStyle(.plain).padding(.bottom, 5)
     }
     private var header: some View {

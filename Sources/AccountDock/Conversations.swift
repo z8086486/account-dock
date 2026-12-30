@@ -251,11 +251,12 @@ struct ConversationExplorer: View {
                             sideParent = current.id
                             showSideChat = true
                         }.id(current.id)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .background(.white.opacity(0.45), in: RoundedRectangle(cornerRadius: 14))
                             .clipShape(RoundedRectangle(cornerRadius: 14))
                     } else { ContentUnavailableView("대화를 선택하세요", systemImage: "bubble.left.and.bubble.right") }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-            }.frame(height: 620)
+            }.frame(maxHeight: .infinity)
         }.task { await reload() }.task(id: selected) { await load() }
         .alert("대화를 완전히 삭제할까요?", isPresented: $showDeletion) {
             Button("취소", role: .cancel) { pendingDeletion = nil }
@@ -308,7 +309,8 @@ struct ConversationExplorer: View {
             HStack(spacing: 2) {
                 if !children.isEmpty {
                     Button { if open { expanded.remove(item.id) } else { expanded.insert(item.id) } } label: {
-                        Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption).frame(width: 16)
+                        Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption)
+                            .frame(width: 24, height: 44).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel("사이드 채팅 펼치기 또는 접기")
                 }
                 row(item, side: !ancestors.isEmpty)
