@@ -128,7 +128,11 @@ actor ConversationReader {
         if let path = try? await query("state_5.sqlite", sql: "SELECT rollout_path FROM threads WHERE id = ?", values: [threadID]).first?.first {
             let lower = rows.last.flatMap { Int64($0[3]) } ?? 0
             let live = try RolloutMessages.read(URL(fileURLWithPath: path), after: lower - 1,
-                                                before: before ?? Int64.max)
+                                                before: before ?? Int64.max, allowLegacy: rows.isEmpty && (before ?? -1) < 0)
+            if rows.isEmpty, live.first?.1.id.hasPrefix("legacy-") == true {
+                let page = live.prefix(60)
+                return (page.reversed().map { $0.1 }, live.count > 60 ? -live[59].0 : nil)
+            }
             var indexed = Dictionary(uniqueKeysWithValues: zip(rows.reversed(), messages).map { ($0.1.id, (Int64($0.0[3]) ?? 0, $0.1)) })
             for entry in live { indexed[entry.1.id] = entry }
             messages = indexed.values.sorted { $0.0 < $1.0 }.map { $0.1 }

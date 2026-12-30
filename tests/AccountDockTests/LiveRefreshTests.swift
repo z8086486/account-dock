@@ -51,5 +51,19 @@ final class LiveRefreshTests: XCTestCase {
         try FileManager.default.removeItem(at: log)
         let indexed = try await ConversationReader(home: home).messages(threadID: id)
         XCTAssertEqual(indexed.messages.map(\.text), ["question", "old projection"])
+        database("thread_history_1.sqlite", "DELETE FROM thread_items;")
+        let events = (0..<65).map { index in
+            let type = index.isMultiple(of: 2) ? "user_message" : "agent_message"
+            return #"{"type":"event_msg","payload":{"type":"\#(type)","message":"문장 \#(index)"}}"#
+        }
+        let injected = #"{"type":"response_item","payload":{"role":"user","type":"message"}}"#
+        try (events.joined(separator: "\n") + "\n" + injected + "\n").write(to: log, atomically: true, encoding: .utf8)
+        let reader = ConversationReader(home: home)
+        let latest = try await reader.messages(threadID: id)
+        XCTAssertEqual(latest.messages.map(\.text), (5..<65).map { "문장 \($0)" })
+        XCTAssertEqual(latest.messages.first?.role, "agentMessage")
+        let first = try await reader.messages(threadID: id, before: XCTUnwrap(latest.cursor))
+        XCTAssertEqual(first.messages.map(\.text), (0..<5).map { "문장 \($0)" })
+        XCTAssertNil(first.cursor)
     }
 }
