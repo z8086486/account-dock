@@ -4,16 +4,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>Account Dock</title>
         <item>
-            <title>1.5.5</title>
-            <pubDate>Wed, 30 Dec 2026 15:38:27 +0900</pubDate>
-            <sparkle:version>72</sparkle:version>
-            <sparkle:shortVersionString>1.5.5</sparkle:shortVersionString>
+            <title>1.5.6</title>
+            <pubDate>Wed, 30 Dec 2026 15:42:35 +0900</pubDate>
+            <sparkle:version>73</sparkle:version>
+            <sparkle:shortVersionString>1.5.6</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/z8086486/account-dock/releases/download/v1.5.5/AccountDock-1.5.5-arm64.zip" length="3688293" type="application/octet-stream" sparkle:edSignature="XNq8LGEl3ZMVNrRiKkoklOKapc0TQ9a7uLMUdxdmTksEM5YUSl9VA2o7RKR3YwC76fdvBZRGYrLW1IMvklhuDg=="></enclosure>
+            <enclosure url="https://github.com/z8086486/account-dock/releases/download/v1.5.6/AccountDock-1.5.6-arm64.zip" length="3692777" type="application/octet-stream" sparkle:edSignature="2RtU+Vhpb5Y3aDTT7VG9XqARn5aQRPlLvoBB8fiZT9rrNZRro3tfs/4NQ8XKPOF3npPlrv3gwYJcMk9Ga9cNAA=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: ZYX6TvxVjrsw+5jTQTw2tuTJrg4mtO5i2Yw2o2/lrHJO7wVkanD1fWCLt7Mpg3zDtLYCkVB+WmLfkLbVqDl1DQ==
+edSignature: +7jTTGypf9cXgAVtdo0XBqT1SD2Th888bP2tMd+BAq7gBe4kly9vpaUHzavFDCtr+or9ZsAxrnHwLd/IC0cmCw==
 length: 1138
 -->
