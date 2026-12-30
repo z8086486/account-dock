@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "1.5.4",
-  "build": 70,
+  "version": "1.5.5",
+  "build": 72,
   "channel": "stable",
   "minimumMacOS": "14.0",
   "repository": "z8086486/account-dock",
