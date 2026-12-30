@@ -42,7 +42,7 @@ final class CodexConnection {
             Task { @MainActor in self?.receive(data) }
         }
         process.terminationHandler = { [weak self] _ in
-            Task { @MainActor in self?.close() }
+            Task { @MainActor in self?.close(unexpected: true) }
         }
         do { try process.run() }
         catch { output.fileHandleForReading.readabilityHandler = nil; throw DockError.message("Codex를 실행할 수 없습니다. 공식 앱 또는 확장을 설치해 주세요.") }
@@ -52,7 +52,8 @@ final class CodexConnection {
         try send(["method": "initialized"])
     }
     func request(_ method: String, params: [String: Any]? = nil, timeout: Double = 15) async throws -> [String: Any] {
-        guard !closed, !Task.isCancelled else { throw CancellationError() }
+        try Task.checkCancellation()
+        guard !closed else { throw closeReason }
         nextID += 1
         let id = nextID
         let data: Data = try await withTaskCancellationHandler {
@@ -78,12 +79,12 @@ final class CodexConnection {
     }
     private func receive(_ data: Data) {
         guard !closed else { return }
-        guard !data.isEmpty, buffer.count + data.count <= 2_000_000 else { close(); return }
+        guard !data.isEmpty, buffer.count + data.count <= 2_000_000 else { close(unexpected: true); return }
         buffer.append(data)
         while let newline = buffer.firstIndex(of: 10) {
             let line = buffer[..<newline]
             buffer.removeSubrange(...newline)
-            guard let message = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else { close(); return }
+            guard let message = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else { close(unexpected: true); return }
             if let method = message["method"] as? String {
                 if message["id"] != nil { serverRequest?(method) }
                 else { notification?(method, message["params"] as? [String: Any] ?? [:]) }
@@ -107,12 +108,16 @@ final class CodexConnection {
             try? await Task.sleep(for: .milliseconds(50))
         }
     }
-    func close() {
+    private var closeReason: Error = CancellationError()
+    func close(unexpected: Bool = false) {
         guard !closed else { return }
         closed = true
+        if unexpected {
+            closeReason = DockError.message("Codex 연결이 끊겼습니다. 작업 결과를 확인한 뒤 다시 시도해 주세요.")
+        }
         notification = nil; serverRequest = nil
         output.fileHandleForReading.readabilityHandler = nil
-        for id in Array(pending.keys) { resolve(id, .failure(CancellationError())) }
+        for id in Array(pending.keys) { resolve(id, .failure(closeReason)) }
         try? input.fileHandleForWriting.close()
         if process.isRunning {
             process.terminate()

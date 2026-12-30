@@ -334,9 +334,13 @@ struct ConversationExplorer: View {
         refreshingList = true
         defer { refreshingList = false }
         do {
-            conversations = try await reader.conversations(); error = nil
+            let updated = try await reader.conversations()
+            try Task.checkCancellation()
+            conversations = updated
+            error = nil
             if let selected, !conversations.contains(where: { $0.id == selected }) { self.selected = nil; messages = []; cursor = nil }
         }
+        catch is CancellationError { return }
         catch { self.error = error.localizedDescription }
     }
     private func load(older: Bool = false) async {

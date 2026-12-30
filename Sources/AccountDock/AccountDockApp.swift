@@ -108,7 +108,9 @@ final class DockModel: ObservableObject {
             appAccounts = (try? await AppIdentityReader.read().accounts) ?? ["codex"].map {
                 AppIdentity(id: $0, product: $0, status: "unavailable", email: nil, plan: nil, home: nil, version: nil)
             }
+            try Task.checkCancellation()
             let updated = try await run(action)
+            try Task.checkCancellation()
             if updated.codex.status == "error" || updated.codex.status == "unavailable" {
                 message = "계정을 확인하지 못했습니다. Codex 설치 및 로그인 상태를 확인하고 다시 시도해 주세요."
                 report = updated
@@ -118,6 +120,9 @@ final class DockModel: ObservableObject {
             report = updated
             lastChecked = Date()
             await registerCurrentAccount()
+        } catch is CancellationError where Task.isCancelled {
+            // Switching sidebar sections cancels the previous refresh.
+            return
         } catch { report = nil; activeAccountID = nil; message = error.localizedDescription }
     }
     func cancel() { connection?.close() }
